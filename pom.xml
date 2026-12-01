@@ -13,7 +13,7 @@
         <surefire-plugin.version>3.6.1</surefire-plugin.version>
         <jacoco.version>0.8.16</jacoco.version>
         <backend-food-api.version>1.2.4</backend-food-api.version>
-        <hash4j.version>0.22.0</hash4j.version>
+        <hash4j.version>0.31.0</hash4j.version>
         <quarkus-pdfbox.version>1.2.3</quarkus-pdfbox.version>
         <bouncycastle.version>1.87</bouncycastle.version>
         <sonar.organization>neuland-ingolstadt</sonar.organization>
