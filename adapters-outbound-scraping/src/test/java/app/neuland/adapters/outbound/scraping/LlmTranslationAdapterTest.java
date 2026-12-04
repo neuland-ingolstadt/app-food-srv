@@ -8,10 +8,6 @@ import app.neuland.model.food.raw.RawMeal;
 import app.neuland.model.food.raw.RawMealDay;
 import app.neuland.model.shared.Language;
 import app.neuland.ports.outbound.TranslationDictionaryPort;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -21,10 +17,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 class LlmTranslationAdapterTest {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final JsonMapper MAPPER = JsonMapper.shared();
     private static final LocalDate DAY = LocalDate.of(2026, 11, 23);
 
     private static RawMeal meal(String name, RawMeal... variants) {
@@ -66,10 +66,10 @@ class LlmTranslationAdapterTest {
     private static void echoTranslations(TestHttpServer.Request request, TestHttpServer.Reply reply)
             throws Exception {
         JsonNode body = MAPPER.readTree(request.body());
-        JsonNode texts = MAPPER.readTree(body.path("messages").path(1).path("content").asText()).path("texts");
+        JsonNode texts = MAPPER.readTree(body.path("messages").path(1).path("content").asString()).path("texts");
         ObjectNode payload = MAPPER.createObjectNode();
         ArrayNode translations = payload.putArray("translations");
-        texts.forEach(text -> translations.add("EN " + text.asText()));
+        texts.forEach(text -> translations.add("EN " + text.asString()));
 
         ObjectNode response = MAPPER.createObjectNode();
         response.putArray("choices")
@@ -123,9 +123,9 @@ class LlmTranslationAdapterTest {
             assertEquals("/v1/chat/completions", first.path());
             assertEquals("Bearer secret", first.headers().getFirst("Authorization"));
             JsonNode body = MAPPER.readTree(first.body());
-            assertEquals("test-model", body.get("model").asText());
-            assertEquals("json_object", body.path("response_format").path("type").asText());
-            assertEquals(40, MAPPER.readTree(body.path("messages").path(1).path("content").asText())
+            assertEquals("test-model", body.get("model").asString());
+            assertEquals("json_object", body.path("response_format").path("type").asString());
+            assertEquals(40, MAPPER.readTree(body.path("messages").path(1).path("content").asString())
                     .path("texts")
                     .size());
 

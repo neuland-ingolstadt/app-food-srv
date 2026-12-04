@@ -3,8 +3,6 @@ package app.neuland.adapters.outbound.persistence;
 import app.neuland.model.food.MealDay;
 import app.neuland.model.food.Restaurant;
 import app.neuland.ports.outbound.FoodCacheRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.arc.lookup.LookupIfProperty;
 import io.quarkus.redis.datasource.RedisDataSource;
 import io.quarkus.redis.datasource.value.ValueCommands;
@@ -15,6 +13,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Valkey/Redis backed cache. Key {@code food:menu:{Restaurant}}, value is the JSON serialized
@@ -48,7 +48,7 @@ public class ValkeyFoodCacheRepository implements FoodCacheRepository {
         }
         try {
             return Optional.of(json.read(value));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             LOG.log(Level.WARNING, "Ignoring unreadable cache entry for " + restaurant, e);
             return Optional.empty();
         }

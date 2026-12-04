@@ -4,11 +4,6 @@ import app.neuland.application.RawMealTranslations;
 import app.neuland.model.food.raw.RawMealDay;
 import app.neuland.ports.outbound.TranslationDictionaryPort;
 import app.neuland.ports.outbound.TranslationPort;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
@@ -20,6 +15,11 @@ import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Translates German meal names to English via an OpenAI-compatible chat API. Hits go to {@link
@@ -32,7 +32,7 @@ public class LlmTranslationAdapter implements TranslationPort {
     private static final Logger LOG = Logger.getLogger(LlmTranslationAdapter.class.getName());
     private static final int MAX_TEXTS_PER_REQUEST = 40;
     private static final int MAX_ATTEMPTS = 4;
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final JsonMapper MAPPER = JsonMapper.shared();
 
     private static final String SYSTEM_PROMPT = """
             You translate German campus cafeteria dish names to British English.
@@ -116,19 +116,9 @@ public class LlmTranslationAdapter implements TranslationPort {
         request.set("response_format", MAPPER.createObjectNode().put("type", "json_object"));
         ArrayNode messages = request.putArray("messages");
         messages.addObject().put("role", "system").put("content", SYSTEM_PROMPT);
-        try {
-            messages.addObject().put("role", "user").put("content", MAPPER.writeValueAsString(userPayload));
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException(e);
-        }
+        messages.addObject().put("role", "user").put("content", MAPPER.writeValueAsString(userPayload));
 
-        String requestJson;
-        try {
-            requestJson = MAPPER.writeValueAsString(request);
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException(e);
-        }
-
+        String requestJson = MAPPER.writeValueAsString(request);
         HttpFetcher.Response response = postWithRetry(requestJson);
         List<String> translated = parseTranslations(response.body(), texts.size());
         Map<String, String> result = new HashMap<>(texts.size());
@@ -175,17 +165,17 @@ public class LlmTranslationAdapter implements TranslationPort {
         JsonNode root;
         try {
             root = MAPPER.readTree(body);
-        } catch (java.io.IOException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("LLM returned invalid JSON envelope", e);
         }
-        String content = root.path("choices").path(0).path("message").path("content").asText(null);
+        String content = root.path("choices").path(0).path("message").path("content").asString(null);
         if (content == null || content.isBlank()) {
             throw new IllegalStateException("LLM returned an empty translation payload");
         }
         JsonNode payload;
         try {
             payload = MAPPER.readTree(stripCodeFence(content));
-        } catch (java.io.IOException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("LLM returned invalid translation JSON", e);
         }
         JsonNode items = payload.path("translations");
@@ -193,7 +183,7 @@ public class LlmTranslationAdapter implements TranslationPort {
             throw new IllegalStateException("LLM returned an unexpected number of translations");
         }
         List<String> translated = new ArrayList<>(expected);
-        items.forEach(item -> translated.add(item.asText("")));
+        items.forEach(item -> translated.add(item.asString("")));
         return translated;
     }
 
