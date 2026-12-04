@@ -10,9 +10,9 @@ import app.neuland.model.food.MealCategory;
 import app.neuland.model.food.MealDay;
 import app.neuland.model.food.Restaurant;
 import app.neuland.model.shared.Language;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 class ReimannsGraphQlMenuSourceTest {
 
@@ -39,7 +39,8 @@ class ReimannsGraphQlMenuSourceTest {
             TestHttpServer.Request request = server.requests.get(0);
             assertEquals("POST", request.method());
             assertEquals("/graphql", request.path());
-            assertEquals(ReimannsGraphQlMenuSource.QUERY, new ObjectMapper().readTree(request.body()).get("query").asText());
+            assertEquals(ReimannsGraphQlMenuSource.QUERY,
+                    JsonMapper.shared().readTree(request.body()).get("query").asString());
             assertEquals("application/json", request.headers().getFirst("Content-Type"));
 
             assertEquals(Restaurant.REIMANNS, source.restaurant());

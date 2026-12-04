@@ -11,8 +11,6 @@ import app.neuland.model.food.raw.RawMealDay;
 import app.neuland.model.shared.Language;
 import com.dynatrace.hash4j.hashing.HashValue128;
 import com.dynatrace.hash4j.hashing.Hashing;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -29,6 +27,9 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Port of {@code food-utils.ts} of the legacy neuland.app-backend: cleans flags, merges meals with
@@ -46,7 +47,7 @@ public class FoodNormalizationService {
     private final Set<String> germanStopWords;
 
     public FoodNormalizationService() {
-        ObjectMapper mapper = new ObjectMapper();
+        JsonMapper mapper = JsonMapper.shared();
         this.flagContradictions = readResource(mapper, FLAG_CONTRADICTIONS_RESOURCE,
                 new TypeReference<Map<String, List<String>>>() {
                 });
@@ -60,12 +61,14 @@ public class FoodNormalizationService {
         this.germanStopWords = Set.copyOf(de);
     }
 
-    private static <T> T readResource(ObjectMapper mapper, String resource, TypeReference<T> type) {
+    private static <T> T readResource(JsonMapper mapper, String resource, TypeReference<T> type) {
         try (InputStream in = FoodNormalizationService.class.getResourceAsStream(resource)) {
             if (in == null) {
                 throw new IllegalStateException("Missing classpath resource " + resource);
             }
             return mapper.readValue(in, type);
+        } catch (JacksonException e) {
+            throw new IllegalStateException("Could not read classpath resource " + resource, e);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read classpath resource " + resource, e);
         }

@@ -8,9 +8,6 @@ import app.neuland.model.food.raw.RawMeal;
 import app.neuland.model.food.raw.RawMealDay;
 import app.neuland.model.shared.Language;
 import app.neuland.ports.outbound.MenuSource;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.arc.DefaultBean;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -22,6 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Fetches the Reimanns menu from its GraphQL API and adds the always available (static) meals. The
@@ -36,7 +35,7 @@ public class ReimannsGraphQlMenuSource implements MenuSource {
     private static final String STATIC_MEALS_RESOURCE = "/reimanns-meals.json";
     private static final MealPrice PRICE = new MealPrice(6.9, 7.9, 8.9);
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final JsonMapper MAPPER = JsonMapper.shared();
 
     private final String url;
     private final HttpFetcher http;
@@ -61,12 +60,7 @@ public class ReimannsGraphQlMenuSource implements MenuSource {
 
     @Override
     public List<MealDay> fetch() {
-        String body;
-        try {
-            body = MAPPER.writeValueAsString(Map.of("query", QUERY));
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException(e);
-        }
+        String body = MAPPER.writeValueAsString(Map.of("query", QUERY));
         HttpFetcher.Response response = http.postJson(url, body, Map.of());
         if (!response.ok()) {
             throw new IllegalStateException("Reimanns API returned status " + response.status());
@@ -76,12 +70,7 @@ public class ReimannsGraphQlMenuSource implements MenuSource {
 
     /** Parses the GraphQL response and adds the static meals to every day with at least one meal. */
     List<RawMealDay> parse(String responseJson) {
-        JsonNode root;
-        try {
-            root = MAPPER.readTree(responseJson);
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("Reimanns API returned invalid JSON", e);
-        }
+        JsonNode root = MAPPER.readTree(responseJson);
         JsonNode days = root.path("data").path("menu").path("days");
         if (!days.isArray()) {
             throw new IllegalStateException("No data received from Reimanns");
