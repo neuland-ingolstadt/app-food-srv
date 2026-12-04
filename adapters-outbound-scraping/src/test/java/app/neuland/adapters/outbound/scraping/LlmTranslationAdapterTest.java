@@ -154,10 +154,60 @@ class LlmTranslationAdapterTest {
 
     @Test
     void failingLlmFallsBackToGermanNames() {
-        try (TestHttpServer server = new TestHttpServer((request, reply) -> reply.status(429).body("rate"))) {
+        try (TestHttpServer server = new TestHttpServer((request, reply) -> reply.status(500).body("x".repeat(400)))) {
             List<RawMealDay> result =
                     adapter(server, memoryDict(), true, Optional.of("secret")).translate(plan(2));
             assertEquals("Gericht 1", result.get(0).meals().get(1).names().get(Language.EN));
+            assertEquals(1, server.requests.size());
+        }
+    }
+
+    @Test
+    void acceptsMarkdownFencedJsonAndTrimsBaseUrlSlash() throws Exception {
+        try (TestHttpServer server = new TestHttpServer((request, reply) -> {
+            ObjectNode payload = MAPPER.createObjectNode();
+            payload.putArray("translations").add("Soup");
+            String fenced = "```json\n" + MAPPER.writeValueAsString(payload) + "\n```";
+            ObjectNode response = MAPPER.createObjectNode();
+            response.putArray("choices").addObject().putObject("message").put("content", fenced);
+            reply.body(MAPPER.writeValueAsString(response));
+        })) {
+            LlmTranslationAdapter translation = new LlmTranslationAdapter(
+                    new HttpFetcher(), memoryDict(), true, Optional.of("secret"), server.url("/v1/"), "test-model");
+            List<RawMealDay> result = translation.translate(List.of(new RawMealDay(DAY, List.of(meal("Suppe")))));
+            assertEquals("Soup", result.get(0).meals().get(0).names().get(Language.EN));
+            assertEquals("/v1/chat/completions", server.requests.get(0).path());
+        }
+    }
+
+    @Test
+    void blankOrMismatchedPayloadFallsBackToGerman() {
+        try (TestHttpServer server = new TestHttpServer((request, reply) -> {
+            ObjectNode response = MAPPER.createObjectNode();
+            response.putArray("choices").addObject().putObject("message").put("content", "");
+            reply.body(MAPPER.writeValueAsString(response));
+        })) {
+            List<RawMealDay> result =
+                    adapter(server, memoryDict(), true, Optional.of("secret")).translate(plan(1));
+            assertEquals("Gericht 0", result.get(0).meals().get(0).names().get(Language.EN));
+        }
+    }
+
+    @Test
+    void retriesRateLimitThenSucceeds() {
+        int[] calls = {0};
+        try (TestHttpServer server = new TestHttpServer((request, reply) -> {
+            calls[0]++;
+            if (calls[0] == 1) {
+                reply.status(429).body("busy");
+                return;
+            }
+            echoTranslations(request, reply);
+        })) {
+            List<RawMealDay> result =
+                    adapter(server, memoryDict(), true, Optional.of("secret")).translate(plan(1));
+            assertEquals("EN Gericht 0", result.get(0).meals().get(0).names().get(Language.EN));
+            assertEquals(2, server.requests.size());
         }
     }
 }

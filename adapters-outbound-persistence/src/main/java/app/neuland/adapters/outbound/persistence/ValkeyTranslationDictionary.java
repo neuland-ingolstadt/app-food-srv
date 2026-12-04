@@ -28,7 +28,11 @@ public class ValkeyTranslationDictionary implements TranslationDictionaryPort {
 
     @Inject
     public ValkeyTranslationDictionary(RedisDataSource dataSource) {
-        this.hashes = dataSource.hash(String.class);
+        this(dataSource.hash(String.class));
+    }
+
+    ValkeyTranslationDictionary(HashCommands<String, String, String> hashes) {
+        this.hashes = hashes;
     }
 
     @Override
