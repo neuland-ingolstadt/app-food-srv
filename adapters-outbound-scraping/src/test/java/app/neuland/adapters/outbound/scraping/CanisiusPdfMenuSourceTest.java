@@ -5,13 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import app.neuland.application.FoodNormalizationService;
+import app.neuland.application.RawMealTranslations;
 import app.neuland.model.food.MealCategory;
 import app.neuland.model.food.MealDay;
 import app.neuland.model.shared.Language;
+import app.neuland.ports.outbound.TranslationPort;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
-import java.util.Optional;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -23,8 +24,7 @@ class CanisiusPdfMenuSourceTest {
 
     private final HttpFetcher http = new HttpFetcher();
     private final FoodNormalizationService normalization = new FoodNormalizationService();
-    private final DeepLTranslationAdapter translation =
-            new DeepLTranslationAdapter(http, true, Optional.empty(), Optional.empty());
+    private final TranslationPort translation = RawMealTranslations::identity;
 
     private CanisiusPdfMenuSource source(TestHttpServer server) {
         return new CanisiusPdfMenuSource(http, normalization, translation, server.url("/speiseplan.pdf"));

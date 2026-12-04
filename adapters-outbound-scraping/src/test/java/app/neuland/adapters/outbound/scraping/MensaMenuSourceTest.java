@@ -5,22 +5,22 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import app.neuland.application.FoodNormalizationService;
+import app.neuland.application.RawMealTranslations;
 import app.neuland.model.food.Meal;
 import app.neuland.model.food.MealCategory;
 import app.neuland.model.food.MealDay;
 import app.neuland.model.food.Restaurant;
 import app.neuland.model.shared.Language;
+import app.neuland.ports.outbound.TranslationPort;
 import java.io.IOException;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class MensaMenuSourceTest {
 
     private final HttpFetcher http = new HttpFetcher();
     private final FoodNormalizationService normalization = new FoodNormalizationService();
-    private final DeepLTranslationAdapter translation =
-            new DeepLTranslationAdapter(http, true, Optional.empty(), Optional.empty());
+    private final TranslationPort translation = RawMealTranslations::identity;
 
     @Test
     void downloadsParsesMergesAndUnifiesTheXml() throws IOException {
