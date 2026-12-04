@@ -8,13 +8,13 @@
     <properties>
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
-        <quarkus.platform.version>3.40.1.2</quarkus.platform.version>
+        <quarkus.platform.version>4.0.1</quarkus.platform.version>
         <maven.compiler.release>25</maven.compiler.release>
         <surefire-plugin.version>3.6.1</surefire-plugin.version>
         <jacoco.version>0.8.16</jacoco.version>
         <backend-food-api.version>1.2.4</backend-food-api.version>
         <hash4j.version>0.31.0</hash4j.version>
-        <quarkus-pdfbox.version>1.2.3</quarkus-pdfbox.version>
+        <quarkus-pdfbox.version>4.0.0</quarkus-pdfbox.version>
         <bouncycastle.version>1.87</bouncycastle.version>
         <sonar.organization>neuland-ingolstadt</sonar.organization>
         <sonar.projectKey>neuland-ingolstadt_app-food</sonar.projectKey>
