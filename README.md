@@ -15,7 +15,7 @@ All application code, architecture and tooling choices in this repository are hi
 - Live Mensa XML from max-manager.de (Ingolstadt + Neuburg)
 - Reimanns via the existing GraphQL scraper service
 - Canisius via PDF scrape
-- Optional DeepL (DE → EN)
+- Optional LLM translation DE → EN via OpenAI GPT-6 Luna (durable Redis dictionary)
 - Valkey/Redis cache (or in-memory for local/dev)
 
 Served later under `/food` in cluster ingress.
@@ -30,7 +30,7 @@ Hexagonal Quarkus layout (same shape as `app-backend-core`):
 | `application` | Ports and use cases |
 | `adapters-inbound-rest` | JAX-RS + generated contract |
 | `adapters-outbound-persistence` | Menu cache |
-| `adapters-outbound-scraping` | Mensa / Canisius / Reimanns / DeepL |
+| `adapters-outbound-scraping` | Mensa / Canisius / Reimanns / LLM translation |
 | `bootstrap` | Quarkus wiring |
 
 ## Build
